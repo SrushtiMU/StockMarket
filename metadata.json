@@ -1,0 +1,5 @@
+{
+  "name": "Stock Market Price Prediction Dashboard",
+  "description": "An interactive dashboard that uses machine learning concepts to predict future stock prices based on historical data, providing visualizations and key performance indicators for investors and analysts.",
+  "requestFramePermissions": []
+}
