@@ -44,7 +44,11 @@ const App: React.FC = () => {
 
     } catch (e) {
       console.error(e);
-      setError('Failed to fetch prediction. The model may be unavailable. Please try again later.');
+      if (e instanceof Error) {
+        setError(e.message);
+      } else {
+        setError('An unexpected error occurred. Please try again later.');
+      }
     } finally {
       setIsLoading(false);
     }

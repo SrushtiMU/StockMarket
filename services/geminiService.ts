@@ -62,22 +62,44 @@ export const getStockPrediction = async (historicalData: StockDataPoint[]): Prom
     Return your response *only* in the structured JSON format defined by the provided schema. Do not include any markdown formatting like \`\`\`json.
   `;
   
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
-    contents: prompt,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: predictionSchema,
-    },
-  });
-  
-  const jsonText = response.text.trim();
-  const result: PredictionResult = JSON.parse(jsonText);
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: predictionSchema,
+      },
+    });
+    
+    let jsonText = response.text.trim();
 
-  // Validate the response structure (simple check)
-  if (!result.predictions || !result.metrics || !result.analysis) {
-    throw new Error('Invalid response format from AI model.');
+    // The API should return clean JSON, but as a safeguard,
+    // we'll strip potential markdown fences.
+    const jsonRegex = /```(json)?\s*([\s\S]*?)\s*```/;
+    const match = jsonText.match(jsonRegex);
+    if (match && match[2]) {
+        jsonText = match[2];
+    }
+    
+    if (!jsonText) {
+        throw new Error("Received an empty response from the AI model.");
+    }
+
+    const result: PredictionResult = JSON.parse(jsonText);
+
+    // Validate the response structure for robustness
+    if (!result.predictions || !Array.isArray(result.predictions) || !result.metrics || typeof result.metrics !== 'object' || !result.analysis || typeof result.analysis !== 'string') {
+        console.error('Invalid data structure received from AI:', result);
+        throw new Error('AI model returned data in an unexpected format.');
+    }
+
+    return result;
+  } catch(error) {
+    console.error("Error fetching or parsing stock prediction:", error);
+    if (error instanceof Error) {
+        throw new Error(`AI Prediction Error: ${error.message}`);
+    }
+    throw new Error("An unknown error occurred while communicating with the AI model.");
   }
-
-  return result;
 };
